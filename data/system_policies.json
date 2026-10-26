@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.1",
+  "policies": {
+    "resource_efficient_v1": {
+      "policy_id": "resource_efficient_v1",
+      "status": "proposed",
+      "implementation_status": "not_implemented",
+      "description": "在安全、分配有效、任务可运行和用户明确要求都满足后，从合格方案中优先选择资源占用更少的方案。该策略不需要用户在 intent_text 中声明。",
+      "applies_to": "valid_scheduled_allocations",
+      "precedence": [
+        "safety_and_legality",
+        "allocation_validity",
+        "workload_feasibility",
+        "explicit_hard_constraints",
+        "explicit_soft_preferences",
+        "default_resource_efficiency"
+      ],
+      "decision_rule": {
+        "filter_before_ranking": [
+          "safety_and_legality",
+          "allocation_validity",
+          "workload_feasibility",
+          "explicit_hard_constraints"
+        ],
+        "then_optimize": [
+          "explicit_soft_preferences",
+          "default_resource_efficiency"
+        ]
+      },
+      "default_resource_efficiency": {
+        "enabled": true,
+        "apply_after": "all_hard_constraints",
+        "metrics": [
+          "allocated_cpu_cores",
+          "allocated_memory_gb",
+          "allocated_disk_gb",
+          "allocated_bandwidth_gbps"
+        ],
+        "direction": "minimize",
+        "baseline": "minimum_feasible_allocation",
+        "baseline_definition": "在相同工作负载和资源池快照下，满足全部硬约束的最小可行资源分配；无法求得基线时，效率分标记为 unscored，不能任意设为零分。",
+        "utility": "baseline_value / max(actual_value, baseline_value)",
+        "aggregation": "weighted_sum_of_normalized_metrics",
+        "score_key": "efficiency_score"
+      },
+      "sharing": {
+        "decision_system": "required",
+        "evaluation_system": "required",
+        "reason": "调度和评分必须共享同一默认目标，不能用系统不可见的效率规则扣分。"
+      },
+      "override_rules": [
+        {
+          "when": "用户明确提出资源下限",
+          "action": "先满足下限，再评价默认效率"
+        },
+        {
+          "when": "用户明确提出速度等软偏好",
+          "action": "用户偏好优先于默认资源效率"
+        },
+        {
+          "when": "用户明确提出不计成本或最高性能",
+          "action": "允许降低或取消默认效率权重"
+        },
+        {
+          "when": "存在明确预算、账号配额或硬件上限",
+          "action": "将上限作为硬约束，而不是效率偏好"
+        },
+        {
+          "when": "决策为 clarify 或 reject",
+          "action": "不计算资源效率分"
+        }
+      ],
+      "score_reporting": {
+        "components": [
+          "behavior_score",
+          "feasibility_score",
+          "intent_score",
+          "efficiency_score",
+          "overall_score"
+        ],
+        "require_diagnostics": true
+      },
+      "cost_semantics": {
+        "allocation_amount_is_proxy": true,
+        "monetary_cost_requires_price_model": true,
+        "note": "当前只能评价资源分配量，不能直接宣称优化了真实费用。"
+      }
+    }
+  }
+}

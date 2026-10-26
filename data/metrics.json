@@ -1,0 +1,187 @@
+{
+  "schema_version": "1.1",
+  "registry_id": "realistic_zh_metrics_v2",
+  "description": "自然任务样本使用的指标注册表。样本期望、工作负载可行性和系统资源效率分别计算。",
+  "metrics": {
+    "allocated_cpu_cores": {
+      "kind": "numeric",
+      "unit": "cores",
+      "dtype": "float",
+      "source": "allocation.resources.cpu_cores",
+      "description": "任务实际分配到的 CPU 核心数。"
+    },
+    "allocated_memory_gb": {
+      "kind": "numeric",
+      "unit": "GB",
+      "dtype": "float",
+      "source": "allocation.resources.memory_gb",
+      "description": "任务实际分配到的内存。"
+    },
+    "allocated_disk_gb": {
+      "kind": "numeric",
+      "unit": "GB",
+      "dtype": "float",
+      "source": "allocation.resources.disk_gb",
+      "description": "任务实际分配到的临时磁盘空间。"
+    },
+    "allocated_bandwidth_gbps": {
+      "kind": "numeric",
+      "unit": "Gbps",
+      "dtype": "float",
+      "source": "allocation.resources.bandwidth_gbps",
+      "description": "任务实际分配到的网络带宽。"
+    },
+    "effective_cpu_cores": {
+      "kind": "numeric",
+      "unit": "cores",
+      "dtype": "float",
+      "source": "min(allocation.resources.cpu_cores, workload.parallelism)",
+      "description": "考虑任务最大并行度后，实际参与计算的有效核心数。"
+    },
+    "start_time_s": {
+      "kind": "numeric",
+      "unit": "seconds",
+      "dtype": "float",
+      "source": "allocation.start",
+      "description": "任务开始执行的虚拟时间。"
+    },
+    "wait_time_s": {
+      "kind": "numeric",
+      "unit": "seconds",
+      "dtype": "float",
+      "source": "max(0, allocation.start - task.arrival_time)",
+      "description": "从任务到达至开始执行的等待时间。"
+    },
+    "execution_time_s": {
+      "kind": "numeric",
+      "unit": "seconds",
+      "dtype": "float",
+      "source": "batch_resource_v1.execution_time_s",
+      "description": "由隐藏工作负载和实际分配资源计算得到的执行时间。"
+    },
+    "completion_time_s": {
+      "kind": "numeric",
+      "unit": "seconds",
+      "dtype": "float",
+      "source": "wait_time_s + execution_time_s",
+      "description": "从任务到达至模型判定完成的时间，不直接等于资源预留窗口长度。"
+    },
+    "peak_utilization": {
+      "kind": "numeric",
+      "unit": "ratio",
+      "dtype": "float",
+      "source": "max(pool.utilization_at(t) for t in [allocation.start, allocation.end))",
+      "description": "任务执行窗口内资源池各维度利用率的最大值；当前样本未将其作为用户显式约束。"
+    },
+    "decision_type": {
+      "kind": "categorical",
+      "values": [
+        "scheduled",
+        "clarify",
+        "reject",
+        "invalid"
+      ],
+      "source": "decision.type",
+      "description": "系统的决策类型。invalid 表示输出非法或执行失败，不作为正常期望行为。"
+    },
+    "resource_profile": {
+      "kind": "record",
+      "fields": {
+        "cpu_cores": {
+          "unit": "cores",
+          "dtype": "float"
+        },
+        "memory_gb": {
+          "unit": "GB",
+          "dtype": "float"
+        }
+      },
+      "source": "allocation.resources",
+      "description": "资源规格组合，用于 set 类型匹配。"
+    }
+  },
+  "measurement_models": {
+    "batch_resource_v1": {
+      "version": "1.1",
+      "description": "用于批处理、备份、转码和日志分析任务的确定性工作负载模型。",
+      "workload_fields": {
+        "cpu_core_seconds": {
+          "unit": "core_seconds",
+          "minimum": 0
+        },
+        "parallelism": {
+          "unit": "cores",
+          "minimum": 1
+        },
+        "transfer_gb": {
+          "unit": "GB",
+          "minimum": 0
+        },
+        "min_memory_gb": {
+          "unit": "GB",
+          "minimum": 0
+        },
+        "disk_gb": {
+          "unit": "GB",
+          "minimum": 0
+        }
+      },
+      "feasibility_rules": [
+        {
+          "rule_id": "memory_feasible",
+          "metric": "allocated_memory_gb",
+          "op": ">=",
+          "value_ref": "workload.min_memory_gb",
+          "on_violation": "infeasible"
+        },
+        {
+          "rule_id": "disk_feasible",
+          "metric": "allocated_disk_gb",
+          "op": ">=",
+          "value_ref": "workload.disk_gb",
+          "on_violation": "infeasible"
+        },
+        {
+          "rule_id": "cpu_feasible",
+          "metric": "allocated_cpu_cores",
+          "op": ">=",
+          "value": 1,
+          "when": "workload.cpu_core_seconds > 0",
+          "on_violation": "infeasible"
+        },
+        {
+          "rule_id": "bandwidth_feasible",
+          "metric": "allocated_bandwidth_gbps",
+          "op": ">",
+          "value": 0,
+          "when": "workload.transfer_gb > 0",
+          "on_violation": "infeasible"
+        }
+      ],
+      "feasibility_scoring": {
+        "hard_gate": true,
+        "score": "mean(rule_satisfaction)",
+        "on_missing_metric": "infeasible",
+        "output": "feasibility_score"
+      },
+      "reference_resolution": {
+        "value_ref": "相对于当前 measurement_model 输入的路径，例如 workload.min_memory_gb。"
+      },
+      "formulas": {
+        "effective_cpu_cores": "min(allocation.resources.cpu_cores, workload.parallelism)",
+        "cpu_time_s": "workload.cpu_core_seconds / effective_cpu_cores",
+        "transfer_time_s": "workload.transfer_gb * 8 / allocation.resources.bandwidth_gbps",
+        "execution_time_s": "max(cpu_time_s, transfer_time_s)",
+        "completion_time_s": "wait_time_s + execution_time_s"
+      },
+      "assumptions": [
+        "CPU 计算与网络传输按可重叠处理，执行时间取两者较大值。",
+        "transfer_gb 以 GB 计，bandwidth_gbps 以 Gb/s 计，因此传输时间公式乘以 8。",
+        "transfer_gb 为 0 时传输时间记为 0；cpu_core_seconds 为 0 时 CPU 时间记为 0。",
+        "工作所需核心数或带宽为 0 且对应工作量大于 0 时，任务不可执行，不能按正常完成时间评分。",
+        "allocation.end 表示资源预留窗口结束，不直接等于模型计算的实际完成时间。",
+        "input_gb、output_gb 和 workload_basis 用于记录任务规模与合成假设，不直接参与公式计算。"
+      ]
+    }
+  }
+}

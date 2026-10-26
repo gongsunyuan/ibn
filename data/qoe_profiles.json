@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.1",
+  "profiles": {
+    "zh_default_v1": {
+      "version": "1.1",
+      "description": "默认中文 QoE 配置。用户意图分与系统资源效率分分开报告；权重尚未经过用户调研校准。",
+      "system_policy": "resource_efficient_v1",
+      "normalize_active_weights": true,
+      "aggregation": {
+        "mode": "weighted_sum",
+        "hard_gate": true
+      },
+      "score_components": {
+        "behavior": {
+          "source": "validate.expected_behavior",
+          "output": "behavior_score",
+          "gate": true
+        },
+        "feasibility": {
+          "source": "measurement_model.feasibility_rules",
+          "output": "feasibility_score",
+          "gate": true,
+          "applies_to": "scheduled"
+        },
+        "intent": {
+          "source": "validate.expectations and validate.alternatives",
+          "output": "intent_score",
+          "applies_to": "scheduled"
+        },
+        "efficiency": {
+          "source": "system_policy.default_resource_efficiency",
+          "output": "efficiency_score",
+          "applies_to": "scheduled"
+        }
+      },
+      "overall_score": {
+        "mode": "hard_gates_then_weighted_sum",
+        "weights": {
+          "intent_score": 0.8,
+          "efficiency_score": 0.2
+        },
+        "uncalibrated": true
+      },
+      "weights": {
+        "completion_time_s": 0.4,
+        "execution_time_s": 0.2,
+        "wait_time_s": 0.3,
+        "start_time_s": 0.2,
+        "allocated_cpu_cores": 0.15,
+        "allocated_memory_gb": 0.15,
+        "allocated_disk_gb": 0.1,
+        "allocated_bandwidth_gbps": 0.1,
+        "peak_utilization": 0.2
+      },
+      "utilities": {
+        "exact": {
+          "mismatch": "fail_or_distance"
+        },
+        "threshold": {
+          "soft_falloff": "linear"
+        },
+        "interval": {
+          "outside": "distance_to_nearest_bound"
+        },
+        "target": {
+          "outside_tolerance": "linear_to_max_deviation"
+        },
+        "ordinal": {
+          "outside_required": "one_level_partial"
+        },
+        "categorical": {
+          "mismatch": "zero"
+        },
+        "monotonic": {
+          "normalize": "oracle"
+        },
+        "relative": {
+          "miss": "gap_scaled"
+        },
+        "set": {
+          "mismatch": "nearest_profile_distance"
+        }
+      },
+      "notes": "样本 expectations 只描述用户或任务特定期望；默认资源效率由 system_policy 提供。硬约束失败由 hard_gate 处理，软目标聚合时按实际启用的权重重新归一化。"
+    }
+  }
+}

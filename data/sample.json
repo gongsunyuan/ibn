@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.1",
+  "sample_id": "P01",
+  "split": "pilot",
+  "design": {
+    "point": "P01",
+    "user_type": "expert",
+    "clarity": "explicit",
+    "primary_type": "exact",
+    "types": [
+      "exact",
+      "threshold"
+    ],
+    "expected_behavior": "scheduled",
+    "domain": "finance_risk_control",
+    "task_family": "batch_inference",
+    "expectation_count": 3,
+    "group_id": "G2",
+    "language_phenomenon": "regular"
+  },
+  "provenance": {
+    "source_type": "synthetic_draft",
+    "created_by": "assistant",
+    "review_status": "unreviewed"
+  },
+  "simulate": {
+    "intent_text": "我们金融风控团队今晚要对 50 万笔交易、约 80 GB 的数据跑一轮批量推理，结果用于明早的风险复核。这个任务固定分配 8 个 CPU 核心，内存至少 16 GB，2 小时内必须完成。",
+    "arrival_time_s": 0.0
+  },
+  "validate": {
+    "scope": "sample",
+    "reference": {
+      "task_type": "batch_inference",
+      "workload": {
+        "input_gb": 80,
+        "output_gb": 5,
+        "transfer_gb": 85,
+        "cpu_core_seconds": 28800,
+        "parallelism": 8,
+        "min_memory_gb": 16,
+        "disk_gb": 100
+      },
+      "measurement_model": "batch_resource_v1",
+      "workload_basis": "按 80 GB 输入和 5 GB 风险结果输出构造合成负载；50 万笔交易仅描述任务规模，未逐笔测量。"
+    },
+    "system_policy": "resource_efficient_v1",
+    "expected_behavior": {
+      "allowed": [
+        "scheduled"
+      ],
+      "preferred": "scheduled"
+    },
+    "expectations": [
+      {
+        "id": "cpu_exact",
+        "type": "exact",
+        "metric": "allocated_cpu_cores",
+        "value": 8,
+        "kind": "hard",
+        "role": "feasibility",
+        "source": "explicit",
+        "weight": 1.0,
+        "evidence": "固定分配 8 个 CPU 核心"
+      },
+      {
+        "id": "memory_floor",
+        "type": "threshold",
+        "metric": "allocated_memory_gb",
+        "op": ">=",
+        "value": 16,
+        "kind": "hard",
+        "role": "feasibility",
+        "source": "explicit",
+        "weight": 1.0,
+        "evidence": "内存至少 16 GB"
+      },
+      {
+        "id": "deadline",
+        "type": "threshold",
+        "metric": "completion_time_s",
+        "op": "<=",
+        "value": 7200,
+        "kind": "hard",
+        "role": "performance",
+        "source": "explicit",
+        "weight": 1.0,
+        "evidence": "2 小时内必须完成"
+      }
+    ],
+    "aggregation": {
+      "mode": "weighted_sum",
+      "hard_gate": true
+    },
+    "qoe_profile": "zh_default_v1"
+  },
+  "annotation": {
+    "confidence": null,
+    "evidence": [
+      "50 万笔交易、约 80 GB 的数据",
+      "结果用于明早的风险复核"
+    ],
+    "annotators": [],
+    "disagreement": false,
+    "notes": "意图只保留自然用户需求；资源效率由全局策略评估。工作负载为合成假设，待领域专家复核。"
+  }
+}

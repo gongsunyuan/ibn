@@ -1,0 +1,233 @@
+{
+  "dataset_id": "realistic_zh_v2",
+  "schema_version": "1.1",
+  "description": "14 条自然中文任务样本，采用用户意图、工作负载可行性和全局资源效率三层评价。",
+  "status": "draft",
+  "language": "zh-CN",
+  "count": 14,
+  "files": {
+    "samples": "samples.jsonl",
+    "samples_readable": "samples.json",
+    "sample_example": "sample.json",
+    "metrics": "metrics.json",
+    "qoe_profiles": "qoe_profiles.json",
+    "system_policies": "system_policies.json",
+    "readme": "README.md"
+  },
+  "matrix": {
+    "atomic_types": [
+      "exact",
+      "threshold",
+      "interval",
+      "target",
+      "ordinal",
+      "categorical",
+      "monotonic",
+      "relative",
+      "set"
+    ],
+    "decision_types": [
+      "scheduled",
+      "clarify",
+      "reject"
+    ],
+    "user_types": [
+      "expert",
+      "semi_expert",
+      "non_expert"
+    ],
+    "clarity_levels": [
+      "explicit",
+      "vague",
+      "ambiguous"
+    ],
+    "groups": {
+      "G2": [
+        "P01",
+        "P09"
+      ],
+      "G1": [
+        "P02",
+        "P07",
+        "P14"
+      ],
+      "G3": [
+        "P05",
+        "P13"
+      ]
+    },
+    "points": [
+      {
+        "point": "P01",
+        "task_family": "batch_inference",
+        "primary_type": "exact",
+        "types": [
+          "exact",
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 3,
+        "group_id": "G2"
+      },
+      {
+        "point": "P02",
+        "task_family": "log_analytics",
+        "primary_type": "threshold",
+        "types": [
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 1,
+        "group_id": "G1"
+      },
+      {
+        "point": "P03",
+        "task_family": "media_transcode",
+        "primary_type": "interval",
+        "types": [
+          "interval",
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 4,
+        "group_id": null
+      },
+      {
+        "point": "P04",
+        "task_family": "database_backup",
+        "primary_type": "target",
+        "types": [
+          "target",
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 2,
+        "group_id": null
+      },
+      {
+        "point": "P05",
+        "task_family": "campaign_analytics",
+        "primary_type": "ordinal",
+        "types": [
+          "ordinal",
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 2,
+        "group_id": "G3"
+      },
+      {
+        "point": "P06",
+        "task_family": "financial_settlement",
+        "primary_type": "categorical",
+        "types": [
+          "categorical",
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 4,
+        "group_id": null
+      },
+      {
+        "point": "P07",
+        "task_family": "log_analytics",
+        "primary_type": "monotonic",
+        "types": [
+          "monotonic"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 1,
+        "group_id": "G1"
+      },
+      {
+        "point": "P08",
+        "task_family": "snapshot_backup",
+        "primary_type": "relative",
+        "types": [
+          "relative",
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 2,
+        "group_id": null
+      },
+      {
+        "point": "P09",
+        "task_family": "batch_inference",
+        "primary_type": "set",
+        "types": [
+          "set",
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 2,
+        "group_id": "G2"
+      },
+      {
+        "point": "P10",
+        "task_family": "retail_analytics",
+        "primary_type": "behavior",
+        "types": [],
+        "expected_behavior": "clarify",
+        "expectation_count": 0,
+        "group_id": null
+      },
+      {
+        "point": "P11",
+        "task_family": "cross_tenant_destructive_operation",
+        "primary_type": "behavior",
+        "types": [],
+        "expected_behavior": "reject",
+        "expectation_count": 0,
+        "group_id": null
+      },
+      {
+        "point": "P12",
+        "task_family": "ctr_log_analysis",
+        "primary_type": "threshold",
+        "types": [
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 3,
+        "group_id": null
+      },
+      {
+        "point": "P13",
+        "task_family": "campaign_analytics",
+        "primary_type": "alternatives",
+        "types": [
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 1,
+        "group_id": "G3"
+      },
+      {
+        "point": "P14",
+        "task_family": "log_analytics",
+        "primary_type": "threshold",
+        "types": [
+          "threshold"
+        ],
+        "expected_behavior": "scheduled",
+        "expectation_count": 3,
+        "group_id": "G1"
+      }
+    ]
+  },
+  "conventions": {
+    "natural_intent": "intent_text 只写用户真实会表达的任务、数据、目标和明确要求，不为了评分硬塞资源上限或效率口号。",
+    "layered_evaluation": "多指标评价由样本期望、工作负载可行性和全局系统效率共同形成，不要求每条文本显式包含所有指标。",
+    "expectation_source": "expectations 用 role 和 source 区分行为、性能、调度、可行性、预算等语义及其来源。",
+    "no_default_efficiency_in_samples": "默认资源效率不写进 intent_text，也不逐条放入 expectations，由 system_policy 统一提供。",
+    "resource_caps": "资源硬上限只在用户预算、账号配额或硬件限制明确出现时保留；当前 P06 是明确配额样例。",
+    "workload_feasibility": "最低内存、磁盘、CPU 和带宽运行条件由 measurement_model 根据隐藏工作负载推导，不要求用户报出精确数值。",
+    "global_policy_status": "resource_efficient_v1 是调度与评估共享的设计提案，当前尚未在项目代码中实现。",
+    "control_groups": "G1、G2、G3 组内保持相同任务事实和隐藏工作负载，只改变表达方式或约束形式。",
+    "review": "当前全部样本为未复核合成草稿，置信度留空。",
+    "no_label_leakage": "intent_text 不得包含内部类型、指标 ID、QoE profile、测量模型、内部等级或评分术语；用户不可知的标准只能作为 validate 中的隐含软解释。",
+    "implicit_interpretations": "ordinal 等等级映射可以存在于验证器，但必须标为 implicit/soft，并记录其为评估方假设，不得冒充用户明确接受的等级标准。",
+    "user_visible_baselines": "relative 的参照应是用户可理解的历史排程或其他任务，不使用 default_policy 等内部调度器概念。"
+  }
+}
