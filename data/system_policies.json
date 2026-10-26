@@ -4,7 +4,7 @@
     "resource_efficient_v1": {
       "policy_id": "resource_efficient_v1",
       "status": "proposed",
-      "implementation_status": "not_implemented",
+      "implementation_status": "offline_scoring_implemented",
       "description": "在安全、分配有效、任务可运行和用户明确要求都满足后，从合格方案中优先选择资源占用更少的方案。该策略不需要用户在 intent_text 中声明。",
       "applies_to": "valid_scheduled_allocations",
       "precedence": [
