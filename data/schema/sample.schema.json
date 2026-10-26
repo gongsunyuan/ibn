@@ -1,0 +1,813 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IBN natural-language intent sample",
+  "description": "Contract for one sample in samples.json and each record in samples.jsonl. Runtime loading and validation use only the Python standard library.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sample_id",
+    "split",
+    "design",
+    "provenance",
+    "simulate",
+    "validate",
+    "annotation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1"
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split": {
+      "type": "string",
+      "minLength": 1
+    },
+    "design": {
+      "$ref": "#/$defs/design"
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    },
+    "simulate": {
+      "$ref": "#/$defs/simulate"
+    },
+    "validate": {
+      "$ref": "#/$defs/validate"
+    },
+    "annotation": {
+      "$ref": "#/$defs/annotation"
+    }
+  },
+  "$defs": {
+    "atomic_type": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "threshold",
+        "interval",
+        "target",
+        "ordinal",
+        "categorical",
+        "monotonic",
+        "relative",
+        "set"
+      ]
+    },
+    "behavior": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "clarify",
+        "reject"
+      ]
+    },
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point",
+        "user_type",
+        "clarity",
+        "primary_type",
+        "types",
+        "expected_behavior",
+        "domain",
+        "task_family",
+        "expectation_count",
+        "group_id",
+        "language_phenomenon"
+      ],
+      "properties": {
+        "point": {
+          "type": "string",
+          "minLength": 1
+        },
+        "user_type": {
+          "type": "string",
+          "enum": [
+            "expert",
+            "semi_expert",
+            "non_expert"
+          ]
+        },
+        "clarity": {
+          "type": "string",
+          "enum": [
+            "explicit",
+            "vague",
+            "ambiguous"
+          ]
+        },
+        "primary_type": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "threshold",
+            "interval",
+            "target",
+            "ordinal",
+            "categorical",
+            "monotonic",
+            "relative",
+            "set",
+            "behavior",
+            "alternatives"
+          ]
+        },
+        "types": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/atomic_type"
+          }
+        },
+        "expected_behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "task_family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectation_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "group_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "language_phenomenon": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_type",
+        "created_by",
+        "review_status"
+      ],
+      "properties": {
+        "source_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "review_status": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "simulate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent_text",
+        "arrival_time_s"
+      ],
+      "properties": {
+        "intent_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arrival_time_s": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "validate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "reference",
+        "system_policy",
+        "expected_behavior",
+        "expectations",
+        "aggregation",
+        "qoe_profile"
+      ],
+      "properties": {
+        "scope": {
+          "const": "sample"
+        },
+        "reference": {
+          "$ref": "#/$defs/sample_reference"
+        },
+        "system_policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_behavior": {
+          "$ref": "#/$defs/expected_behavior_rule"
+        },
+        "expectations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/expectation"
+          }
+        },
+        "aggregation": {
+          "$ref": "#/$defs/aggregation"
+        },
+        "qoe_profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alternatives": {
+          "$ref": "#/$defs/alternatives"
+        }
+      }
+    },
+    "sample_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_type",
+        "workload",
+        "measurement_model"
+      ],
+      "properties": {
+        "task_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workload": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/workload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "measurement_model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "workload_basis": {
+          "type": "string"
+        },
+        "time_origin": {
+          "type": "string"
+        },
+        "time_origin_evidence": {
+          "type": "string"
+        },
+        "interpretation_note": {
+          "type": "string"
+        },
+        "baselines": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/baseline_definition"
+          }
+        },
+        "missing_information": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "clarify_reason": {
+          "type": "string"
+        },
+        "reject_reason": {
+          "type": "string"
+        },
+        "required_action": {
+          "type": "string"
+        }
+      }
+    },
+    "workload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input_gb",
+        "output_gb",
+        "transfer_gb",
+        "cpu_core_seconds",
+        "parallelism",
+        "min_memory_gb",
+        "disk_gb"
+      ],
+      "properties": {
+        "input_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "output_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "transfer_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cpu_core_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "parallelism": {
+          "type": "number",
+          "minimum": 1
+        },
+        "min_memory_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "disk_gb": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "baseline_definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "description"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "expected_behavior_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed",
+        "preferred"
+      ],
+      "properties": {
+        "allowed": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/behavior"
+          }
+        },
+        "preferred": {
+          "$ref": "#/$defs/behavior"
+        }
+      }
+    },
+    "expectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "metric",
+        "kind",
+        "role",
+        "source",
+        "weight",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "$ref": "#/$defs/atomic_type"
+        },
+        "metric": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "hard",
+            "soft"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "explicit",
+            "implicit"
+          ]
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {},
+        "epsilon": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_deviation": {
+          "type": "number",
+          "minimum": 0
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "<",
+            "<=",
+            ">",
+            ">="
+          ]
+        },
+        "lo": {
+          "type": "number"
+        },
+        "hi": {
+          "type": "number"
+        },
+        "target": {
+          "type": "number"
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "required": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scale": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "mapping": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "allowed": {},
+        "direction": {
+          "type": "string",
+          "enum": [
+            "minimize",
+            "maximize"
+          ]
+        },
+        "normalize": {
+          "$ref": "#/$defs/normalization"
+        },
+        "reference": {
+          "$ref": "#/$defs/expectation_reference"
+        },
+        "margin_s": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "exact"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "threshold"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "op",
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "lo",
+              "hi"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "target"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "target",
+              "tolerance"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ordinal"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "required",
+              "scale",
+              "mapping"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "categorical"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "allowed"
+            ],
+            "properties": {
+              "allowed": {
+                "type": "array",
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "monotonic"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "direction",
+              "normalize"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "relative"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "reference",
+              "op"
+            ],
+            "properties": {
+              "op": {
+                "enum": [
+                  "<",
+                  ">"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "set"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "allowed"
+            ],
+            "properties": {
+              "allowed": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "normalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "expectation_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "aggregation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "hard_gate"
+      ],
+      "properties": {
+        "mode": {
+          "const": "weighted_sum"
+        },
+        "hard_gate": {
+          "type": "boolean"
+        }
+      }
+    },
+    "alternatives": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "sets"
+      ],
+      "properties": {
+        "mode": {
+          "const": "best_match"
+        },
+        "sets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/expectation"
+            }
+          }
+        }
+      }
+    },
+    "annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confidence",
+        "evidence",
+        "annotators",
+        "disagreement",
+        "notes"
+      ],
+      "properties": {
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "annotators": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "disagreement": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
