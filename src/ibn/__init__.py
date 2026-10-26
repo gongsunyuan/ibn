@@ -1,16 +1,28 @@
-"""Safe LLM-assisted multi-tenant resource pool (SaaS) simulator."""
+"""LLM intent-driven resource pool scheduling simulator (discrete-event)."""
 
-from .pool import Pool
-from .source import SLA, InsufficientError, Source, TenantQuotaExceededError
-from .user import Request, Tenant, UserRequest
+from .events import EventQueue, VirtualClock
+from .pool import Allocation, PoolSnapshot, TimelinePool
+from .quality import NaiveQualityModel, QualityModel, QualityReport
+from .resources import ResourceVector
+from .scheduler import DecisionMaker, LLMDecisionMaker
+from .simulation import Simulation, SimulationResult, TaskOutcome
+from .task import Scenario, Task
 
 __all__ = [
-    "SLA",
-    "InsufficientError",
-    "Pool",
-    "Request",
-    "Source",
-    "Tenant",
-    "TenantQuotaExceededError",
-    "UserRequest",
+    "Allocation",
+    "DecisionMaker",
+    "EventQueue",
+    "LLMDecisionMaker",
+    "NaiveQualityModel",
+    "PoolSnapshot",
+    "QualityModel",
+    "QualityReport",
+    "ResourceVector",
+    "Scenario",
+    "Simulation",
+    "SimulationResult",
+    "Task",
+    "TaskOutcome",
+    "TimelinePool",
+    "VirtualClock",
 ]

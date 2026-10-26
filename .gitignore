@@ -9,10 +9,14 @@ dist/
 *.egg-info/
 .eggs/
 
-# Test / coverage
+# Test / coverage / lint caches
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
+
+# Local secrets (LLM credentials)
+.env
 
 # Virtual environments
 .venv/
