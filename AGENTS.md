@@ -12,7 +12,7 @@
 - Lint: `uv run ruff check .`
 - Format check (repo is formatted with ruff format): `uv run ruff format --check .`
 
-Run lint + format check + tests before finishing any change. There is no CI; local runs are the only gate.
+Run lint + format check + tests before finishing any change. There is no CI; local runs are the only gate; Using basedpyright check the file after editing
 
 ## Architecture
 

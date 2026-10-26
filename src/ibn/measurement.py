@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import operator
+from typing import Any
 
 _RESOURCE_METRICS = {
     "memory_gb": "allocated_memory_gb",
@@ -26,7 +27,7 @@ def _finite_number(value: object, field: str) -> int | float:
     return value
 
 
-def _compare(actual: object, op: str, expected: object) -> bool:
+def _compare(actual: Any, op: str, expected: Any) -> bool:
     try:
         comparator = _COMPARATORS[op]
     except KeyError as exc:
@@ -34,7 +35,7 @@ def _compare(actual: object, op: str, expected: object) -> bool:
     return comparator(actual, expected)
 
 
-def _resolve_reference(reference: str, sample: dict) -> object:
+def _resolve_reference(reference: str, sample: dict[str, Any]) -> object:
     current = sample["validate"]["reference"]
     try:
         for part in reference.split("."):
@@ -44,7 +45,7 @@ def _resolve_reference(reference: str, sample: dict) -> object:
     return current
 
 
-def _condition_applies(condition: str, sample: dict) -> bool:
+def _condition_applies(condition: str, sample: dict[str, Any]) -> bool:
     for op in (">=", "<=", "==", "!=", ">", "<"):
         if op in condition:
             reference, raw_expected = condition.split(op, 1)
@@ -58,11 +59,11 @@ def _condition_applies(condition: str, sample: dict) -> bool:
 
 
 def compute_actual_metrics(
-    sample: dict,
-    allocation: dict | None,
-    model: dict,
-    observed: dict | None = None,
-) -> dict:
+    sample: dict[str, Any],
+    allocation: dict[str, Any] | None,
+    model: dict[str, Any],
+    observed: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Compute deterministic workload metrics for one allocation.
 
     Args:
@@ -92,7 +93,7 @@ def compute_actual_metrics(
     if end < start:
         raise ValueError("allocation.end must be greater than or equal to allocation.start")
 
-    allocated = {}
+    allocated: dict[str, float] = {}
     for resource_name, metric_name in _RESOURCE_METRICS.items():
         value = _finite_number(
             allocation["resources"][resource_name], f"allocation.resources.{resource_name}"
@@ -126,7 +127,7 @@ def compute_actual_metrics(
     execution_time_s = max(cpu_time_s, transfer_time_s) if executable else None
     completion_time_s = wait_time_s + execution_time_s if execution_time_s is not None else None
 
-    metrics = dict(observed) if observed is not None else {}
+    metrics: dict[str, Any] = dict(observed) if observed is not None else {}
     metrics.update(
         {
             "start_time_s": start,
@@ -144,7 +145,9 @@ def compute_actual_metrics(
     return metrics
 
 
-def score_feasibility(sample: dict, actual_metrics: dict, model: dict) -> dict:
+def score_feasibility(
+    sample: dict[str, Any], actual_metrics: dict[str, Any], model: dict[str, Any]
+) -> dict[str, Any]:
     """Score the applicable workload feasibility rules.
 
     Args:
@@ -160,7 +163,7 @@ def score_feasibility(sample: dict, actual_metrics: dict, model: dict) -> dict:
     Raises:
         ValueError: If a rule or condition uses an unsupported operator or reference.
     """
-    diagnostics = []
+    diagnostics: list[dict[str, Any]] = []
     applicable_count = 0
     satisfied_count = 0
 

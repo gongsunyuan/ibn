@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 
 from ibn.expectations import score_expectation
@@ -11,7 +13,7 @@ def make_expectation(
     kind: str = "hard",
     metric: str = "value",
     **fields: object,
-) -> dict:
+) -> dict[str, Any]:
     return {
         "id": f"{expectation_type}_test",
         "type": expectation_type,
@@ -21,7 +23,7 @@ def make_expectation(
     }
 
 
-def make_p04_target() -> dict:
+def make_p04_target() -> dict[str, Any]:
     return make_expectation(
         "target",
         metric="start_time_s",
@@ -32,7 +34,7 @@ def make_p04_target() -> dict:
     )
 
 
-def make_p05_ordinal(*, kind: str = "soft", required: str = "fast") -> dict:
+def make_p05_ordinal(*, kind: str = "soft", required: str = "fast") -> dict[str, Any]:
     return make_expectation(
         "ordinal",
         metric="wait_time_s",
@@ -49,7 +51,7 @@ def make_p05_ordinal(*, kind: str = "soft", required: str = "fast") -> dict:
     )
 
 
-def make_p07_monotonic(*, direction: str = "minimize", kind: str = "soft") -> dict:
+def make_p07_monotonic(*, direction: str = "minimize", kind: str = "soft") -> dict[str, Any]:
     return make_expectation(
         "monotonic",
         metric="completion_time_s",
@@ -59,7 +61,7 @@ def make_p07_monotonic(*, direction: str = "minimize", kind: str = "soft") -> di
     )
 
 
-def make_p08_relative(*, kind: str = "soft", margin_s: float = 1800) -> dict:
+def make_p08_relative(*, kind: str = "soft", margin_s: float = 1800) -> dict[str, Any]:
     return make_expectation(
         "relative",
         metric="start_time_s",
@@ -70,7 +72,7 @@ def make_p08_relative(*, kind: str = "soft", margin_s: float = 1800) -> dict:
     )
 
 
-def make_p09_set(*, kind: str = "hard") -> dict:
+def make_p09_set(*, kind: str = "hard") -> dict[str, Any]:
     return make_expectation(
         "set",
         metric="resource_profile",
@@ -82,7 +84,7 @@ def make_p09_set(*, kind: str = "hard") -> dict:
     )
 
 
-def assert_unscored(result: dict, reason: str) -> None:
+def assert_unscored(result: dict[str, Any], reason: str) -> None:
     assert result["score"] is None
     assert result["passed"] is None
     assert len(result["diagnostics"]) == 1
@@ -110,9 +112,9 @@ def test_invalid_actual_containers_raise():
     expectation = make_expectation("exact", value=1)
 
     with pytest.raises(TypeError, match="actual_metrics"):
-        score_expectation(expectation, [], {})
+        score_expectation(expectation, cast(Any, []), {})
     with pytest.raises(TypeError, match="baselines"):
-        score_expectation(expectation, {"value": 1}, [])
+        score_expectation(expectation, {"value": 1}, cast(Any, []))
 
 
 @pytest.mark.parametrize(

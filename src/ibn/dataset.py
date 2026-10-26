@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 _SUPPORTED_SCHEMA_VERSION = "1.1"
 _ATOMIC_TYPES = (
@@ -490,5 +490,5 @@ def _required_object(
     return value
 
 
-def _is_number(value: Any) -> bool:
+def _is_number(value: Any) -> TypeGuard[int | float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
