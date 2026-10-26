@@ -12,6 +12,8 @@
     "metrics": "metrics.json",
     "qoe_profiles": "qoe_profiles.json",
     "system_policies": "system_policies.json",
+    "sample_schema": "schema/sample.schema.json",
+    "evaluation_case_schema": "schema/evaluation_case.schema.json",
     "readme": "README.md"
   },
   "matrix": {
@@ -224,6 +226,7 @@
     "resource_caps": "资源硬上限只在用户预算、账号配额或硬件限制明确出现时保留；当前 P06 是明确配额样例。",
     "workload_feasibility": "最低内存、磁盘、CPU 和带宽运行条件由 measurement_model 根据隐藏工作负载推导，不要求用户报出精确数值。",
     "global_policy_status": "resource_efficient_v1 是调度与评估共享的设计提案，当前尚未在项目代码中实现。",
+    "intent_aggregation": "硬期望只做门槛，不参与软偏好加权；有软期望时 intent_score 为软期望加权平均，只有硬期望时全部通过记 1、任一失败记 0。",
     "control_groups": "G1、G2、G3 组内保持相同任务事实和隐藏工作负载，只改变表达方式或约束形式。",
     "review": "当前全部样本为未复核合成草稿，置信度留空。",
     "no_label_leakage": "intent_text 不得包含内部类型、指标 ID、QoE profile、测量模型、内部等级或评分术语；用户不可知的标准只能作为 validate 中的隐含软解释。",

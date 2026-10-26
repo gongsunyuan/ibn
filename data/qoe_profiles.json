@@ -8,7 +8,10 @@
       "normalize_active_weights": true,
       "aggregation": {
         "mode": "weighted_sum",
-        "hard_gate": true
+        "hard_gate": true,
+        "hard_expectations": "gate_only",
+        "soft_expectations": "weighted_sum",
+        "hard_only_intent_score": "pass_1_fail_0"
       },
       "score_components": {
         "behavior": {

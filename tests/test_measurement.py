@@ -46,6 +46,7 @@ def test_p02_low_resource_allocation_is_feasible():
         "allocated_bandwidth_gbps": 2.0,
         "allocated_disk_gb": 220.0,
         "effective_cpu_cores": 4,
+        "resource_profile": {"cpu_cores": 4, "memory_gb": 8.0},
         "execution_time_s": 14400.0,
         "completion_time_s": 14400.0,
     }

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/ibn/evaluation-case.schema.json",
+  "title": "IBN offline evaluation case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sample_id", "decision_type", "allocation"],
+  "properties": {
+    "case_id": {
+      "type": ["string", "null"]
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision_type": {
+      "type": "string",
+      "enum": ["scheduled", "clarify", "reject", "invalid"]
+    },
+    "allocation": {
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "#/$defs/allocation"}
+      ]
+    },
+    "observed": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "baselines": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "minimum_feasible_allocation": {
+          "type": "object",
+          "required": ["resources"],
+          "properties": {
+            "resources": {"$ref": "#/$defs/resources"}
+          }
+        },
+        "oracle": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "usual_schedule": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "$defs": {
+    "allocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_id", "start", "end", "resources"],
+      "properties": {
+        "task_id": {"type": "string"},
+        "start": {"type": "number"},
+        "end": {"type": "number"},
+        "resources": {"$ref": "#/$defs/resources"}
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["memory_gb", "cpu_cores", "bandwidth_gbps", "disk_gb"],
+      "properties": {
+        "memory_gb": {"type": "number", "minimum": 0},
+        "cpu_cores": {"type": "number", "minimum": 0},
+        "bandwidth_gbps": {"type": "number", "minimum": 0},
+        "disk_gb": {"type": "number", "minimum": 0}
+      }
+    }
+  }
+}

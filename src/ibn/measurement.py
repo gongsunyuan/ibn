@@ -133,6 +133,10 @@ def compute_actual_metrics(
             "wait_time_s": wait_time_s,
             **allocated,
             "effective_cpu_cores": effective_cpu_cores,
+            "resource_profile": {
+                "cpu_cores": allocated["allocated_cpu_cores"],
+                "memory_gb": allocated["allocated_memory_gb"],
+            },
             "execution_time_s": execution_time_s,
             "completion_time_s": completion_time_s,
         }
