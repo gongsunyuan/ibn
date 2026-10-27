@@ -13,7 +13,7 @@ def make_expectation(
     kind: str = "hard",
     metric: str = "value",
     **fields: object,
-) -> dict[str, Any]:
+) -> dict:
     return {
         "id": f"{expectation_type}_test",
         "type": expectation_type,
@@ -23,7 +23,7 @@ def make_expectation(
     }
 
 
-def make_p04_target() -> dict[str, Any]:
+def make_p04_target() -> dict:
     return make_expectation(
         "target",
         metric="start_time_s",
@@ -34,7 +34,7 @@ def make_p04_target() -> dict[str, Any]:
     )
 
 
-def make_p05_ordinal(*, kind: str = "soft", required: str = "fast") -> dict[str, Any]:
+def make_p05_ordinal(*, kind: str = "soft", required: str = "fast") -> dict:
     return make_expectation(
         "ordinal",
         metric="wait_time_s",
@@ -51,7 +51,7 @@ def make_p05_ordinal(*, kind: str = "soft", required: str = "fast") -> dict[str,
     )
 
 
-def make_p07_monotonic(*, direction: str = "minimize", kind: str = "soft") -> dict[str, Any]:
+def make_p07_monotonic(*, direction: str = "minimize", kind: str = "soft") -> dict:
     return make_expectation(
         "monotonic",
         metric="completion_time_s",
@@ -61,7 +61,7 @@ def make_p07_monotonic(*, direction: str = "minimize", kind: str = "soft") -> di
     )
 
 
-def make_p08_relative(*, kind: str = "soft", margin_s: float = 1800) -> dict[str, Any]:
+def make_p08_relative(*, kind: str = "soft", margin_s: float = 1800) -> dict:
     return make_expectation(
         "relative",
         metric="start_time_s",
@@ -72,7 +72,7 @@ def make_p08_relative(*, kind: str = "soft", margin_s: float = 1800) -> dict[str
     )
 
 
-def make_p09_set(*, kind: str = "hard") -> dict[str, Any]:
+def make_p09_set(*, kind: str = "hard") -> dict:
     return make_expectation(
         "set",
         metric="resource_profile",
@@ -84,7 +84,7 @@ def make_p09_set(*, kind: str = "hard") -> dict[str, Any]:
     )
 
 
-def assert_unscored(result: dict[str, Any], reason: str) -> None:
+def assert_unscored(result: dict, reason: str) -> None:
     assert result["score"] is None
     assert result["passed"] is None
     assert len(result["diagnostics"]) == 1

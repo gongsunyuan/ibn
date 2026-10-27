@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from .evaluation import evaluate_dataset_case
+from .pool import Allocation
+from .resources import ResourceVector
+from .scheduler import DecisionMaker
+from .simulation import Simulation, SimulationResult
+from .task import Scenario, Task
+
+
+@dataclass
+class SampleRunResult:
+    """Outputs from one connected simulation and offline evaluation run.
+
+    Attributes:
+        simulation: The original simulation result, including raw decisions.
+        evaluation_case: The plain-dictionary case sent to the offline evaluator.
+        report: The report returned by the offline evaluator.
+    """
+
+    simulation: SimulationResult
+    evaluation_case: dict[str, Any]
+    report: dict[str, Any]
+
+
+def _sample_to_scenario(sample: dict[str, Any], capacity: ResourceVector) -> Scenario:
+    """Build a one-task scenario without exposing validation data to the decider."""
+    simulate = sample["simulate"]
+    task = Task(
+        task_id=sample["sample_id"],
+        arrival_time=simulate["arrival_time_s"],
+        intent_text=simulate["intent_text"],
+    )
+    return Scenario(capacity=capacity, tasks=[task])
+
+
+def _allocation_to_dict(allocation: Allocation) -> dict[str, Any]:
+    """Convert an allocation to the evaluation case representation."""
+    resources = allocation.resources
+    return {
+        "task_id": allocation.task_id,
+        "start": allocation.start,
+        "end": allocation.end,
+        "resources": {
+            "memory_gb": resources.memory_gb,
+            "cpu_cores": resources.cpu_cores,
+            "bandwidth_gbps": resources.bandwidth_gbps,
+            "disk_gb": resources.disk_gb,
+        },
+    }
+
+
+def _evaluation_case_from_decision(
+    sample_id: str,
+    decision: Any,
+    baselines: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Convert a raw simulation decision to an offline evaluation case."""
+    evaluation_case: dict[str, Any] = {
+        "case_id": f"{sample_id}_simulation",
+        "sample_id": sample_id,
+    }
+    if isinstance(decision, Allocation):
+        evaluation_case.update(
+            decision_type="scheduled",
+            allocation=_allocation_to_dict(decision),
+        )
+    else:
+        evaluation_case.update(decision_type="invalid", allocation=None)
+    if baselines is not None:
+        evaluation_case["baselines"] = baselines
+    return evaluation_case
+
+
+def run_dataset_sample(
+    bundle: dict[str, Any],
+    sample_id: str,
+    capacity: ResourceVector,
+    decision_maker: DecisionMaker,
+    *,
+    baselines: dict[str, Any] | None = None,
+) -> SampleRunResult:
+    """Run one dataset sample through simulation and the existing offline evaluator.
+
+    Each call uses a fresh one-task scenario and resource pool. Only the sample ID
+    and public simulation fields are exposed through the task. Other decision values
+    are marked invalid; raw decisions remain available in the simulation result.
+
+    Args:
+        bundle: Dataset bundle returned by :func:`load_dataset`.
+        sample_id: ID of the sample to run.
+        capacity: Capacity of the fresh resource pool.
+        decision_maker: Decision point consulted when the task arrives.
+        baselines: Optional baseline records passed to the evaluator. No baselines
+            are derived automatically.
+
+    Returns:
+        The simulation result, converted evaluation case, and evaluation report.
+
+    Raises:
+        KeyError: If ``sample_id`` is not present in the dataset bundle.
+    """
+    sample = next((item for item in bundle["samples"] if item["sample_id"] == sample_id), None)
+    if sample is None:
+        raise KeyError(f"Unknown sample_id: {sample_id}")
+
+    scenario = _sample_to_scenario(sample, capacity)
+    simulation = Simulation(scenario, decision_maker).run()
+    outcome = simulation.outcomes[0]
+    evaluation_case = _evaluation_case_from_decision(sample_id, outcome.decision, baselines)
+    report = evaluate_dataset_case(bundle, evaluation_case)
+    return SampleRunResult(
+        simulation=simulation,
+        evaluation_case=evaluation_case,
+        report=report,
+    )

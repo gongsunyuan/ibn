@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any
 
 _ATOMIC_TYPES = frozenset(
     {
@@ -23,9 +22,7 @@ _ORDINAL_MAPPING_PATTERN = re.compile(
 )
 
 
-def score_expectation(
-    expectation: dict[str, Any], actual_metrics: dict[str, Any], baselines: dict[str, Any]
-) -> dict[str, Any]:
+def score_expectation(expectation: dict, actual_metrics: dict, baselines: dict) -> dict:
     """Score one atomic expectation against measured metrics.
 
     Args:
@@ -107,9 +104,7 @@ def _compare(actual: float, op: str, expected: float) -> bool:
     raise ValueError(f"unsupported comparison operator: {op!r}")
 
 
-def _unscored(
-    expectation: dict[str, Any], reason: str, message: str, **details: object
-) -> dict[str, Any]:
+def _unscored(expectation: dict, reason: str, message: str, **details: object) -> dict:
     diagnostic = {
         "code": "unscored",
         "reason": reason,
@@ -122,14 +117,14 @@ def _unscored(
 
 
 def _scored(
-    expectation: dict[str, Any],
+    expectation: dict,
     *,
     actual: object,
     expected: object,
     rule: str,
     score: float,
     satisfied: bool,
-) -> dict[str, Any]:
+) -> dict:
     score = float(min(1.0, max(0.0, score)))
     passed = satisfied if expectation["kind"] == "hard" else None
     diagnostics = []
@@ -154,9 +149,7 @@ def _scored(
     return {"score": score, "passed": passed, "diagnostics": diagnostics}
 
 
-def _metric_value(
-    expectation: dict[str, Any], actual_metrics: dict[str, Any]
-) -> tuple[object, dict[str, Any] | None]:
+def _metric_value(expectation: dict, actual_metrics: dict) -> tuple[object, dict | None]:
     metric = expectation["metric"]
     if metric not in actual_metrics or actual_metrics[metric] is None:
         return None, _unscored(
@@ -167,9 +160,7 @@ def _metric_value(
     return actual_metrics[metric], None
 
 
-def _numeric_metric(
-    expectation: dict[str, Any], actual_metrics: dict[str, Any]
-) -> tuple[float | None, dict[str, Any] | None]:
+def _numeric_metric(expectation: dict, actual_metrics: dict) -> tuple[float | None, dict | None]:
     raw_value, unscored = _metric_value(expectation, actual_metrics)
     if unscored is not None:
         return None, unscored
@@ -186,8 +177,8 @@ def _numeric_metric(
 
 
 def _baseline_number(
-    expectation: dict[str, Any], baselines: dict[str, Any], baseline_id: str
-) -> tuple[float | None, dict[str, Any] | None]:
+    expectation: dict, baselines: dict, baseline_id: str
+) -> tuple[float | None, dict | None]:
     metric = expectation["metric"]
     baseline = baselines.get(baseline_id)
     if baseline is None:
@@ -225,7 +216,7 @@ def _baseline_number(
     return value, None
 
 
-def _score_exact(expectation: dict[str, Any], actual_metrics: dict[str, Any]) -> dict[str, Any]:
+def _score_exact(expectation: dict, actual_metrics: dict) -> dict:
     expected = _number(expectation.get("value"), "exact.value")
     epsilon = _non_negative_number(expectation.get("epsilon", 0.0), "exact.epsilon")
     max_deviation = expectation.get("max_deviation")
@@ -261,7 +252,7 @@ def _score_exact(expectation: dict[str, Any], actual_metrics: dict[str, Any]) ->
     )
 
 
-def _score_threshold(expectation: dict[str, Any], actual_metrics: dict[str, Any]) -> dict[str, Any]:
+def _score_threshold(expectation: dict, actual_metrics: dict) -> dict:
     op = expectation.get("op")
     if op not in {"<", "<=", ">", ">="}:
         raise ValueError("threshold.op must be one of '<', '<=', '>', '>='")
@@ -299,7 +290,7 @@ def _score_threshold(expectation: dict[str, Any], actual_metrics: dict[str, Any]
     )
 
 
-def _score_interval(expectation: dict[str, Any], actual_metrics: dict[str, Any]) -> dict[str, Any]:
+def _score_interval(expectation: dict, actual_metrics: dict) -> dict:
     lo = _number(expectation.get("lo"), "interval.lo")
     hi = _number(expectation.get("hi"), "interval.hi")
     if lo > hi:
@@ -330,7 +321,7 @@ def _score_interval(expectation: dict[str, Any], actual_metrics: dict[str, Any])
     )
 
 
-def _score_target(expectation: dict[str, Any], actual_metrics: dict[str, Any]) -> dict[str, Any]:
+def _score_target(expectation: dict, actual_metrics: dict) -> dict:
     target = _number(expectation.get("target"), "target.target")
     tolerance = _non_negative_number(expectation.get("tolerance"), "target.tolerance")
     max_deviation = _non_negative_number(expectation.get("max_deviation"), "target.max_deviation")
@@ -359,9 +350,7 @@ def _score_target(expectation: dict[str, Any], actual_metrics: dict[str, Any]) -
     )
 
 
-def _ordinal_config(
-    expectation: dict[str, Any],
-) -> tuple[list[str], dict[str, tuple[str, float]], int]:
+def _ordinal_config(expectation: dict) -> tuple[list[str], dict[str, tuple[str, float]], int]:
     scale = expectation.get("scale")
     if not isinstance(scale, list) or not scale or not all(isinstance(x, str) for x in scale):
         raise ValueError("ordinal.scale must be a non-empty list of strings")
@@ -386,7 +375,7 @@ def _ordinal_config(
     return scale, mapping, scale.index(required)
 
 
-def _score_ordinal(expectation: dict[str, Any], actual_metrics: dict[str, Any]) -> dict[str, Any]:
+def _score_ordinal(expectation: dict, actual_metrics: dict) -> dict:
     scale, mapping, required_index = _ordinal_config(expectation)
     actual, unscored = _numeric_metric(expectation, actual_metrics)
     if unscored is not None:
@@ -423,9 +412,7 @@ def _score_ordinal(expectation: dict[str, Any], actual_metrics: dict[str, Any]) 
     )
 
 
-def _score_categorical(
-    expectation: dict[str, Any], actual_metrics: dict[str, Any]
-) -> dict[str, Any]:
+def _score_categorical(expectation: dict, actual_metrics: dict) -> dict:
     allowed = expectation.get("allowed")
     if not isinstance(allowed, list) or not allowed:
         raise ValueError("categorical.allowed must be a non-empty list")
@@ -443,9 +430,7 @@ def _score_categorical(
     )
 
 
-def _score_monotonic(
-    expectation: dict[str, Any], actual_metrics: dict[str, Any], baselines: dict[str, Any]
-) -> dict[str, Any]:
+def _score_monotonic(expectation: dict, actual_metrics: dict, baselines: dict) -> dict:
     direction = expectation.get("direction")
     if direction not in {"minimize", "maximize"}:
         raise ValueError("monotonic.direction must be 'minimize' or 'maximize'")
@@ -456,10 +441,10 @@ def _score_monotonic(
     actual, unscored = _numeric_metric(expectation, actual_metrics)
     if unscored is not None:
         return unscored
+    assert actual is not None
     baseline, unscored = _baseline_number(expectation, baselines, "oracle")
     if unscored is not None:
         return unscored
-    assert actual is not None
     assert baseline is not None
     if baseline == 0.0:
         return _unscored(
@@ -495,9 +480,7 @@ def _score_monotonic(
     )
 
 
-def _score_relative(
-    expectation: dict[str, Any], actual_metrics: dict[str, Any], baselines: dict[str, Any]
-) -> dict[str, Any]:
+def _score_relative(expectation: dict, actual_metrics: dict, baselines: dict) -> dict:
     op = expectation.get("op")
     if op not in {"<", ">"}:
         raise ValueError("relative.op must be '<' or '>'")
@@ -515,10 +498,10 @@ def _score_relative(
     actual, unscored = _numeric_metric(expectation, actual_metrics)
     if unscored is not None:
         return unscored
+    assert actual is not None
     baseline, unscored = _baseline_number(expectation, baselines, baseline_id)
     if unscored is not None:
         return unscored
-    assert actual is not None
     assert baseline is not None
 
     gap = baseline - actual if op == "<" else actual - baseline
@@ -538,7 +521,7 @@ def _score_relative(
     )
 
 
-def _score_set(expectation: dict[str, Any], actual_metrics: dict[str, Any]) -> dict[str, Any]:
+def _score_set(expectation: dict, actual_metrics: dict) -> dict:
     allowed = expectation.get("allowed")
     if not isinstance(allowed, list) or not allowed:
         raise ValueError("set.allowed must be a non-empty list of profiles")

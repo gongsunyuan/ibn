@@ -1,5 +1,3 @@
-from typing import Any
-
 from ibn.pool import Allocation, PoolSnapshot
 from ibn.resources import ResourceVector
 from ibn.simulation import Simulation
@@ -11,10 +9,10 @@ CAP = ResourceVector(10.0, 10, 10.0, 10.0)
 class FixedDecisionMaker:
     """Test stub returning a preconfigured decision per task_id."""
 
-    def __init__(self, decisions: dict[str, Any]):
-        self.decisions: dict[str, Any] = decisions
+    def __init__(self, decisions: dict):
+        self.decisions = decisions
 
-    def decide(self, task: Task, snapshot: PoolSnapshot) -> Any:
+    def decide(self, task: Task, snapshot):
         return self.decisions.get(task.task_id)
 
 
@@ -69,7 +67,7 @@ def test_decision_sees_future_schedule():
         def __init__(self):
             self.snapshots: dict[str, PoolSnapshot] = {}
 
-        def decide(self, task: Task, snapshot: PoolSnapshot) -> Allocation | None:
+        def decide(self, task, snapshot):
             self.snapshots[task.task_id] = snapshot
             if task.task_id == "t1":
                 return Allocation("t1", 0.0, 30.0, ResourceVector(4.0, 4, 4.0, 4.0))
