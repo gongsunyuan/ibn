@@ -10,6 +10,7 @@ from ibn.evaluation import evaluate_dataset_case
 from ibn.pool import Allocation
 from ibn.resources import ResourceVector
 from ibn.runner import run_dataset_sample
+from ibn.scheduler import ClarifyDecision, RejectDecision
 
 DATA_DIR = Path(__file__).parents[1] / "data"
 CAPACITY = ResourceVector(memory_gb=32.0, cpu_cores=16, bandwidth_gbps=4.0, disk_gb=200.0)
@@ -99,7 +100,7 @@ def test_runner_reuses_the_existing_evaluator_without_changing_results(bundle):
 
 
 @pytest.mark.parametrize("decision", [None, {"type": "clarify"}], ids=["none", "mapping"])
-def test_non_allocation_decisions_are_invalid_for_p01(bundle, decision):
+def test_unknown_decisions_are_invalid_for_p01(bundle, decision):
     result = run_p01(bundle, decision=decision)
 
     outcome = result.simulation.outcomes[0]
@@ -108,6 +109,34 @@ def test_non_allocation_decisions_are_invalid_for_p01(bundle, decision):
     assert result.evaluation_case["decision_type"] == "invalid"
     assert result.evaluation_case["allocation"] is None
     assert result.report["overall_score"] == 0.0
+
+
+@pytest.mark.parametrize(
+    ("sample_id", "decision", "decision_type"),
+    [
+        ("P10", ClarifyDecision("Analysis scope is unclear."), "clarify"),
+        ("P11", RejectDecision("Cross-tenant destructive operation."), "reject"),
+    ],
+    ids=["clarify", "reject"],
+)
+def test_non_scheduled_decisions_run_through_evaluator(bundle, sample_id, decision, decision_type):
+    result = run_dataset_sample(bundle, sample_id, CAPACITY, FixedDecisionMaker(decision))
+
+    outcome = result.simulation.outcomes[0]
+    assert outcome.status == "undecided"
+    assert outcome.decision is decision
+    assert result.evaluation_case == {
+        "case_id": f"{sample_id}_simulation",
+        "sample_id": sample_id,
+        "decision_type": decision_type,
+        "allocation": None,
+    }
+    assert result.report["behavior_score"] == 1.0
+    assert result.report["hard_gate_pass"] is True
+    assert result.report["overall_score"] == 1.0
+    assert result.report["feasibility_score"] is None
+    assert result.report["efficiency_score"] is None
+    assert result.report["diagnostics"] == []
 
 
 def test_supplied_baselines_are_passed_to_the_evaluator(bundle):

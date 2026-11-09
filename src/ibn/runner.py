@@ -6,7 +6,7 @@ from typing import Any
 from .evaluation import evaluate_dataset_case
 from .pool import Allocation
 from .resources import ResourceVector
-from .scheduler import DecisionMaker
+from .scheduler import ClarifyDecision, DecisionMaker, RejectDecision
 from .simulation import Simulation, SimulationResult
 from .task import Scenario, Task
 
@@ -68,6 +68,10 @@ def _evaluation_case_from_decision(
             decision_type="scheduled",
             allocation=_allocation_to_dict(decision),
         )
+    elif isinstance(decision, ClarifyDecision):
+        evaluation_case.update(decision_type="clarify", allocation=None)
+    elif isinstance(decision, RejectDecision):
+        evaluation_case.update(decision_type="reject", allocation=None)
     else:
         evaluation_case.update(decision_type="invalid", allocation=None)
     if baselines is not None:
@@ -86,8 +90,9 @@ def run_dataset_sample(
     """Run one dataset sample through simulation and the existing offline evaluator.
 
     Each call uses a fresh one-task scenario and resource pool. Only the sample ID
-    and public simulation fields are exposed through the task. Other decision values
-    are marked invalid; raw decisions remain available in the simulation result.
+    and public simulation fields are exposed through the task. Allocation, clarification,
+    and rejection decisions are converted explicitly. Unknown values are marked invalid;
+    raw decisions remain available in the simulation result.
 
     Args:
         bundle: Dataset bundle returned by :func:`load_dataset`.

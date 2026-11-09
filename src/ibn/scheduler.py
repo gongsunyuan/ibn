@@ -1,9 +1,24 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from .pool import PoolSnapshot
 from .task import Task
+
+
+@dataclass(frozen=True)
+class ClarifyDecision:
+    """Request more information before making an allocation."""
+
+    reason: str
+
+
+@dataclass(frozen=True)
+class RejectDecision:
+    """Reject a request without making an allocation."""
+
+    reason: str
 
 
 class DecisionMaker(Protocol):
