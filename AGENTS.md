@@ -7,7 +7,7 @@
 1. A discrete-event resource-pool scheduling simulator driven by pluggable intent decisions.
 2. A deterministic offline evaluator for a 14-sample synthetic Chinese intent dataset, including workload measurement, feasibility checks, expectation scoring, and resource-efficiency scoring.
 
-The simulator and evaluator remain independent cores. `run_dataset_sample` provides an explicit, single-sample adapter that runs one dataset sample through both without turning either core into a dependency of the other.
+The simulator and evaluator remain independent cores. `run_dataset_sample` provides an explicit, single-sample adapter that runs one dataset sample through both without turning either core into a dependency of the other. `run_dataset_samples` repeats this adapter in dataset order with a fresh pool per sample.
 
 The runtime package uses only the Python standard library and has zero runtime dependencies. The project uses a `src/` layout and is managed with uv. `.python-version` selects Python 3.13, but code must remain `>=3.11` compatible; Ruff targets `py311`.
 
@@ -52,13 +52,15 @@ For a `scheduled` case, evaluation calls `compute_actual_metrics`, `score_feasib
 
 `load_dataset` checks file loading and JSON/JSONL sample equality, but does **not** run content validation; call `validate_dataset` separately. Validation returns an ordered list of errors instead of raising for malformed content.
 
-### Connected single-sample runner
+### Connected dataset runners
 
-`run_dataset_sample` converts the selected sample into a fresh one-task `Scenario`, runs `Simulation`, translates the raw decision into an evaluation case, and calls `evaluate_dataset_case`. It returns a `SampleRunResult` containing the original `SimulationResult`, the converted case, and the evaluation report. Both public names are re-exported from `ibn`.
+`run_dataset_sample` converts the selected sample into a fresh one-task `Scenario`, runs `Simulation`, translates the raw decision into an evaluation case, and calls `evaluate_dataset_case`. It returns a `SampleRunResult` containing the original `SimulationResult`, the converted case, and the evaluation report. Public runner names are re-exported from `ibn`.
 
 Each call uses a fresh pool and exposes only the sample ID, arrival time, and intent text through `Task`; hidden workloads, expectations, and other validation data are not given to the decider. An `Allocation` becomes a `scheduled` case through explicit time/resource conversion. `ClarifyDecision` and `RejectDecision` become `clarify` and `reject` cases with `allocation=None`. Every other decision becomes `invalid`; the runner does not infer behavior from free-form values. Optional baselines are forwarded without automatic derivation.
 
-This is a single-sample Python API, not a CLI or batch benchmark runner. The offline scorer remains independently usable and is not an end-to-end simulation by itself.
+`run_dataset_samples` runs every sample in dataset order through the same single-sample adapter, with a fresh pool for each sample and optional baselines keyed by sample ID. It returns a `DatasetRunResult` with detailed runs and a JSON-serializable summary. It neither derives decisions nor shares allocation state between samples.
+
+These are Python APIs, not a CLI. The offline scorer remains independently usable and is not an end-to-end simulation by itself.
 
 ### Module boundaries
 
@@ -121,5 +123,5 @@ Keep the simulation and evaluation cores independent; use explicit adapters such
 - `DecisionMaker` is the intended LLM integration point, but `LLMDecisionMaker` is still a placeholder returning `None`.
 - `QualityModel` is a protocol; `NaiveQualityModel` only echoes allocation basics and is not the offline dataset scorer.
 - `resource_efficient_v1` is implemented for offline scoring only. Scheduler integration and automatic minimum-feasible-baseline solving are unfinished; evaluation fixtures supply baselines explicitly.
-- `run_dataset_sample` handles only one sample in a fresh one-task pool. There is no batch or CLI benchmark runner.
+- `run_dataset_sample` handles one sample in a fresh one-task pool. `run_dataset_samples` repeats this independently for every dataset sample; there is no shared-pool batch simulation or CLI benchmark runner.
 - No production LLM client, real ground-truth workload model, or pricing model is currently implemented.

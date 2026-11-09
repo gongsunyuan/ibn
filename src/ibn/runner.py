@@ -26,6 +26,19 @@ class SampleRunResult:
     report: dict[str, Any]
 
 
+@dataclass
+class DatasetRunResult:
+    """Detailed per-sample runs and their JSON-serializable summary.
+
+    Attributes:
+        runs: Individual sample results in dataset order.
+        summary: Aggregate counts, mean score, and per-sample result summaries.
+    """
+
+    runs: list[SampleRunResult]
+    summary: dict[str, Any]
+
+
 def _sample_to_scenario(sample: dict[str, Any], capacity: ResourceVector) -> Scenario:
     """Build a one-task scenario without exposing validation data to the decider."""
     simulate = sample["simulate"]
@@ -122,3 +135,74 @@ def run_dataset_sample(
         evaluation_case=evaluation_case,
         report=report,
     )
+
+
+def _summarize_runs(runs: list[SampleRunResult], samples: list[dict[str, Any]]) -> dict[str, Any]:
+    expected_behaviors = {
+        sample["sample_id"]: sample["validate"]["expected_behavior"]["preferred"]
+        for sample in samples
+    }
+    sample_summaries = []
+    for run in runs:
+        report = run.report
+        sample_id = run.evaluation_case["sample_id"]
+        sample_summaries.append(
+            {
+                "sample_id": sample_id,
+                "expected_behavior": expected_behaviors[sample_id],
+                "actual_behavior": run.evaluation_case["decision_type"],
+                "behavior_score": report["behavior_score"],
+                "hard_gate_pass": report["hard_gate_pass"],
+                "overall_score": report["overall_score"],
+                "diagnostics": report["diagnostics"],
+            }
+        )
+
+    scores: list[float] = [
+        float(run.report["overall_score"])
+        for run in runs
+        if run.report["overall_score"] is not None
+    ]
+    return {
+        "total_samples": len(runs),
+        "behavior_correct_count": sum(run.report["behavior_score"] == 1.0 for run in runs),
+        "hard_gate_passed_count": sum(run.report["hard_gate_pass"] is True for run in runs),
+        "scored_sample_count": len(scores),
+        "mean_overall_score": sum(scores) / len(scores) if scores else None,
+        "samples": sample_summaries,
+    }
+
+
+def run_dataset_samples(
+    bundle: dict[str, Any],
+    capacity: ResourceVector,
+    decision_maker: DecisionMaker,
+    *,
+    baselines_by_sample: dict[str, dict[str, Any]] | None = None,
+) -> DatasetRunResult:
+    """Run all dataset samples through independent simulations and evaluations.
+
+    Args:
+        bundle: Dataset bundle returned by :func:`load_dataset`.
+        capacity: Capacity of each fresh per-sample resource pool.
+        decision_maker: Decision point consulted for each sample.
+        baselines_by_sample: Optional baseline records keyed by sample ID. No baselines
+            are derived automatically.
+
+    Returns:
+        Individual sample results in dataset order and a JSON-serializable summary.
+    """
+    baseline_map = {} if baselines_by_sample is None else baselines_by_sample
+    runs: list[SampleRunResult] = []
+    for sample in bundle["samples"]:
+        sample_id = sample["sample_id"]
+        runs.append(
+            run_dataset_sample(
+                bundle,
+                sample_id,
+                capacity,
+                decision_maker,
+                baselines=baseline_map.get(sample_id),
+            )
+        )
+    return DatasetRunResult(runs=runs, summary=_summarize_runs(runs, bundle["samples"]))
