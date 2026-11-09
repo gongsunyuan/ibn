@@ -4,6 +4,7 @@ from .dataset import load_dataset, load_json, load_jsonl, validate_dataset
 from .evaluation import evaluate_case, evaluate_dataset_case, evaluate_dataset_directory
 from .events import EventQueue, VirtualClock
 from .expectations import score_expectation
+from .langchain_client import LangChainClient
 from .measurement import compute_actual_metrics, score_feasibility
 from .pool import Allocation, PoolSnapshot, TimelinePool
 from .quality import NaiveQualityModel, QualityModel, QualityReport
@@ -30,6 +31,7 @@ __all__ = [
     "InvalidDecision",
     "LLMClient",
     "LLMDecisionMaker",
+    "LangChainClient",
     "NaiveQualityModel",
     "PoolSnapshot",
     "QualityModel",

@@ -9,7 +9,7 @@
 
 The simulator and evaluator remain independent cores. `run_dataset_sample` provides an explicit, single-sample adapter that runs one dataset sample through both without turning either core into a dependency of the other. `run_dataset_samples` repeats this adapter in dataset order with a fresh pool per sample.
 
-The runtime package uses only the Python standard library and has zero runtime dependencies. The project uses a `src/` layout and is managed with uv. `.python-version` selects Python 3.13, but code must remain `>=3.11` compatible; Ruff targets `py311`.
+The core simulator, evaluator, and decision parser use only the Python standard library. `langchain_client` adds `langchain-core` and `langchain-openai` runtime dependencies for chat-model access. The project uses a `src/` layout and is managed with uv. `.python-version` selects Python 3.13, but code must remain `>=3.11` compatible; Ruff targets `py311`.
 
 ## Commands
 
@@ -66,13 +66,16 @@ These are Python APIs, not a CLI. The offline scorer remains independently usabl
 
 `LLMDecisionMaker` accepts an injected `LLMClient` with a text `complete(prompt)` method. Its prompt contains only public task fields and pool state, never hidden workloads or expectations. The client returns JSON matching `data/schema/llm_decision.schema.json`: `scheduled` with start/end/resources, `clarify` with a reason, or `reject` with a reason. The runtime parser is handwritten stdlib Python and does not execute the JSON Schema.
 
-`parse_llm_decision` checks exact fields, finite numbers, non-negative resources, integer CPU cores, task arrival/start ordering, and non-empty reasons. The system supplies the trusted task ID. Malformed client output becomes `InvalidDecision`, which the runner evaluates as `invalid`; client transport errors are not hidden. Tests use fake clients and never make network calls. No production provider or retry policy is included.
+`parse_llm_decision` checks exact fields, finite numbers, non-negative resources, integer CPU cores, task arrival/start ordering, and non-empty reasons. The system supplies the trusted task ID. Malformed client output becomes `InvalidDecision`, which the runner evaluates as `invalid`; client transport errors are not hidden. Tests use fake clients and never make network calls.
+
+`LangChainClient` adapts a LangChain `BaseChatModel` through `invoke()`. `LangChainClient.from_env()` builds `ChatOpenAI` using `OPENAI_MODEL`, optional `OPENAI_BASE_URL`, and LangChain's standard `OPENAI_API_KEY` handling. The factory sets a 30-second default timeout and disables automatic retries. No real-model call has been verified. Keep credentials in environment variables, never in source or committed data.
 
 ### Module boundaries
 
 Dependency direction within `src/ibn/`:
 
 - `events`, `resources`, `dataset`, `expectations`, and `measurement` have no internal package dependencies.
+- `langchain_client` depends on LangChain packages and has no internal package dependencies.
 - `task` and `pool` depend on `resources`.
 - `quality` depends on `pool` + `task`; `scheduler` depends on `pool` + `resources` + `task`.
 - `simulation` wires `events`, `pool`, `quality`, `scheduler`, and `task`.
@@ -117,7 +120,7 @@ Keep the simulation and evaluation cores independent; use explicit adapters such
 ## Testing and coding conventions
 
 - Tests must remain deterministic and must not make network or LLM calls. Stub scheduling decisions (see `FixedDecisionMaker` in `tests/test_simulation.py`) and use plain-dictionary traces for offline evaluation.
-- Use `tests/test_runner.py` as the reference for connected-path tests: stub decisions, verify the converted case, and compare against direct `evaluate_dataset_case` results. Use `tests/test_llm.py` fake clients for structured LLM output tests.
+- Use `tests/test_runner.py` as the reference for connected-path tests: stub decisions, verify the converted case, and compare against direct `evaluate_dataset_case` results. Use `tests/test_llm.py` fake clients for structured LLM output tests and `tests/test_langchain_client.py` fake chat models for LangChain tests.
 - Use in-memory copies or `tmp_path` when testing malformed/mutated datasets; never modify repository data as a test side effect.
 - Use Google-style docstrings (`Args` / `Returns` / `Raises`) and `from __future__ import annotations` in every new module.
 - Use frozen dataclasses for immutable value objects such as `Task`, `Allocation`, `PoolSnapshot`, and `ResourceVector`; result/report containers need not be frozen.
@@ -126,8 +129,8 @@ Keep the simulation and evaluation cores independent; use explicit adapters such
 
 ## Current limitations
 
-- `LLMDecisionMaker` implements structured JSON conversion through an injected `LLMClient`; no production provider, retry policy, or real-model call is included.
+- `LLMDecisionMaker` implements structured JSON conversion through an injected `LLMClient`. `LangChainClient` provides `ChatOpenAI` access, but no real-model call has been verified.
 - `QualityModel` is a protocol; `NaiveQualityModel` only echoes allocation basics and is not the offline dataset scorer.
 - `resource_efficient_v1` is implemented for offline scoring only. Scheduler integration and automatic minimum-feasible-baseline solving are unfinished; evaluation fixtures supply baselines explicitly.
 - `run_dataset_sample` handles one sample in a fresh one-task pool. `run_dataset_samples` repeats this independently for every dataset sample; there is no shared-pool batch simulation or CLI benchmark runner.
-- No production LLM client, real ground-truth workload model, or pricing model is currently implemented.
+- No real ground-truth workload model or pricing model is currently implemented.
