@@ -32,7 +32,7 @@ def test_from_env_builds_chat_openai(monkeypatch):
     monkeypatch.setenv("OPENAI_BASE_URL", "http://localhost:8000/v1")
     monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
 
-    client = LangChainClient.from_env(timeout_s=12.5)
+    client = LangChainClient.from_env(timeout_s=12.5, env_file=None)
 
     assert isinstance(client.model, ChatOpenAI)
     assert client.model.model_name == "test-model"
@@ -41,11 +41,57 @@ def test_from_env_builds_chat_openai(monkeypatch):
     assert client.model.max_retries == 0
 
 
+def test_from_env_loads_dotenv(monkeypatch, tmp_path):
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "OPENAI_MODEL=dotenv-model\n"
+        "OPENAI_BASE_URL=http://localhost:9000/v1\n"
+        "OPENAI_API_KEY=dotenv-secret\n",
+        encoding="utf-8",
+    )
+
+    client = LangChainClient.from_env(env_file=env_file)
+
+    assert isinstance(client.model, ChatOpenAI)
+    assert client.model.model_name == "dotenv-model"
+    assert client.model.openai_api_base == "http://localhost:9000/v1"
+
+
+def test_from_env_discovers_dotenv_in_parent_directory(monkeypatch, tmp_path):
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
+    (tmp_path / ".env").write_text("OPENAI_MODEL=parent-model\n", encoding="utf-8")
+    child = tmp_path / "child"
+    child.mkdir()
+    monkeypatch.chdir(child)
+
+    client = LangChainClient.from_env()
+
+    assert isinstance(client.model, ChatOpenAI)
+    assert client.model.model_name == "parent-model"
+
+
+def test_process_environment_takes_precedence_over_dotenv(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPENAI_MODEL", "process-model")
+    monkeypatch.setenv("OPENAI_API_KEY", "process-secret")
+    env_file = tmp_path / ".env"
+    env_file.write_text("OPENAI_MODEL=dotenv-model\n", encoding="utf-8")
+
+    client = LangChainClient.from_env(env_file=env_file)
+
+    assert isinstance(client.model, ChatOpenAI)
+    assert client.model.model_name == "process-model"
+
+
 def test_from_env_requires_model(monkeypatch):
     monkeypatch.delenv("OPENAI_MODEL", raising=False)
 
     with pytest.raises(ValueError, match="OPENAI_MODEL"):
-        LangChainClient.from_env()
+        LangChainClient.from_env(env_file=None)
 
 
 @pytest.mark.parametrize("timeout_s", [0.0, -1.0, float("nan"), float("inf")])

@@ -9,7 +9,7 @@
 
 The simulator and evaluator remain independent cores. `run_dataset_sample` provides an explicit, single-sample adapter that runs one dataset sample through both without turning either core into a dependency of the other. `run_dataset_samples` repeats this adapter in dataset order with a fresh pool per sample.
 
-The core simulator, evaluator, and decision parser use only the Python standard library. `langchain_client` adds `langchain-core` and `langchain-openai` runtime dependencies for chat-model access. The project uses a `src/` layout and is managed with uv. `.python-version` selects Python 3.13, but code must remain `>=3.11` compatible; Ruff targets `py311`.
+The core simulator, evaluator, and decision parser use only the Python standard library. `langchain_client` adds `langchain-core`, `langchain-openai`, and `python-dotenv` runtime dependencies for chat-model access and local environment-file loading. The project uses a `src/` layout and is managed with uv. `.python-version` selects Python 3.13, but code must remain `>=3.11` compatible; Ruff targets `py311`.
 
 ## Commands
 
@@ -68,7 +68,7 @@ These are Python APIs, not a CLI. The offline scorer remains independently usabl
 
 `parse_llm_decision` checks exact fields, finite numbers, non-negative resources, integer CPU cores, task arrival/start ordering, and non-empty reasons. The system supplies the trusted task ID. Malformed client output becomes `InvalidDecision`, which the runner evaluates as `invalid`; client transport errors are not hidden. Tests use fake clients and never make network calls.
 
-`LangChainClient` adapts a LangChain `BaseChatModel` through `invoke()`. `LangChainClient.from_env()` builds `ChatOpenAI` using `OPENAI_MODEL`, optional `OPENAI_BASE_URL`, and LangChain's standard `OPENAI_API_KEY` handling. The factory sets a 30-second default timeout and disables automatic retries. No real-model call has been verified. Keep credentials in environment variables, never in source or committed data.
+`LangChainClient` adapts a LangChain `BaseChatModel` through `invoke()`. `LangChainClient.from_env()` builds `ChatOpenAI` using `OPENAI_MODEL`, optional `OPENAI_BASE_URL`, and LangChain's standard `OPENAI_API_KEY` handling. By default it finds the nearest `.env` in the current working directory or its parents without overriding existing process environment variables; pass `env_file=None` to disable file loading or provide a path for a different file. The factory sets a 30-second default timeout and disables automatic retries. A DeepSeek smoke run covered P01/P10/P11; P10/P11 passed, while P01 failed bandwidth and disk feasibility. No full-dataset real-model evaluation has been run. Keep credentials in environment variables or the ignored `.env` file, never in source or committed data.
 
 ### Module boundaries
 
@@ -129,7 +129,7 @@ Keep the simulation and evaluation cores independent; use explicit adapters such
 
 ## Current limitations
 
-- `LLMDecisionMaker` implements structured JSON conversion through an injected `LLMClient`. `LangChainClient` provides `ChatOpenAI` access, but no real-model call has been verified.
+- `LLMDecisionMaker` implements structured JSON conversion through an injected `LLMClient`. `LangChainClient` provides `ChatOpenAI` access; only the three-sample DeepSeek smoke run above has been verified.
 - `QualityModel` is a protocol; `NaiveQualityModel` only echoes allocation basics and is not the offline dataset scorer.
 - `resource_efficient_v1` is implemented for offline scoring only. Scheduler integration and automatic minimum-feasible-baseline solving are unfinished; evaluation fixtures supply baselines explicitly.
 - `run_dataset_sample` handles one sample in a fresh one-task pool. `run_dataset_samples` repeats this independently for every dataset sample; there is no shared-pool batch simulation or CLI benchmark runner.
