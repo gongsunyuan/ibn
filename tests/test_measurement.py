@@ -155,3 +155,28 @@ def test_missing_metrics_are_infeasible_and_diagnosed():
     assert len(result["diagnostics"]) == 4
     assert {diagnostic["reason"] for diagnostic in result["diagnostics"]} == {"missing_metric"}
     assert {diagnostic["actual"] for diagnostic in result["diagnostics"]} == {None}
+
+
+@pytest.mark.parametrize("field", ["start", "end", "resources"])
+def test_missing_allocation_fields_are_rejected(field):
+    allocation = make_allocation()
+    del allocation[field]
+
+    with pytest.raises(ValueError, match=f"allocation.{field}.*required"):
+        compute_actual_metrics(P02, allocation, MODEL)
+
+
+def test_missing_resource_value_is_rejected():
+    allocation = make_allocation()
+    del allocation["resources"]["cpu_cores"]
+
+    with pytest.raises(ValueError, match="allocation.resources.cpu_cores.*required"):
+        compute_actual_metrics(P02, allocation, MODEL)
+
+
+def test_allocation_resources_must_be_an_object():
+    allocation = make_allocation()
+    allocation["resources"] = []
+
+    with pytest.raises(TypeError, match="allocation.resources must be an object"):
+        compute_actual_metrics(P02, allocation, MODEL)

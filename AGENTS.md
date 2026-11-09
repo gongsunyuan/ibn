@@ -88,11 +88,11 @@ Keep the simulation and evaluation cores independent; use explicit adapters such
 
 ## Evaluation invariants
 
-- Supported expected behaviors are `scheduled`, `clarify`, and `reject`; evaluation cases may additionally represent `invalid` output. Correct non-scheduled behavior returns early without allocation, feasibility, intent, or efficiency measurement.
-- A scheduled decision requires an allocation and, for workload-bearing samples, a measurement model. Invalid allocations produce diagnostics and fail the report rather than being silently repaired.
+- Supported expected behaviors are `scheduled`, `clarify`, and `reject`; evaluation cases may additionally represent `invalid` output. Correct non-scheduled behavior requires `allocation=None` and returns early without feasibility, intent, or efficiency measurement. A non-scheduled decision carrying an allocation is invalid.
+- A scheduled decision requires an allocation and, for workload-bearing samples, a measurement model. `allocation.task_id` must match the sample ID. Missing required allocation fields and other invalid allocations produce diagnostics and fail the report rather than being silently repaired.
 - `batch_resource_v1` derives execution time from the maximum of CPU and transfer time, with CPU parallelism capped by the workload. `completion_time_s` is wait time plus modeled execution time; it is **not** `allocation.end`, which only ends the reservation window.
 - Behavior, workload feasibility, and hard expectations form hard gates. A failed gate makes `overall_score` zero. Hard expectations do not participate in the soft weighted average; with only hard expectations, intent score is 1 when all pass and 0 otherwise.
-- Soft expectations receive weighted partial credit. `best_match` alternatives choose the highest-scoring eligible set, with the earliest set winning ties; shared expectations still apply.
+- Soft expectations receive weighted partial credit. Zero-weight expectations are valid and excluded from weighted averages. `best_match` alternatives choose the highest-scoring eligible set, with the earliest set winning ties; shared expectations still apply.
 - Atomic scores are clamped to `[0, 1]`. Missing or invalid runtime metrics/baselines normally produce `score=None`, `passed=None`, and an `unscored` diagnostic rather than an implicit zero. Invalid expectation definitions raise `TypeError`/`ValueError`. Do not erase this distinction during aggregation.
 - Resource efficiency is scored only after all hard gates pass. It requires the case-supplied `minimum_feasible_allocation` baseline; a missing baseline yields `efficiency_score=None` plus diagnostics, not zero. Overall aggregation renormalizes over available scored components.
 - Treat `SCORER_VERSION`, report keys, score semantics, and diagnostics as compatibility surfaces. Update tests and fixtures deliberately when changing them.

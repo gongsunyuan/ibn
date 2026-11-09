@@ -78,11 +78,18 @@ def compute_actual_metrics(
         ``completion_time_s`` are None because no normal completion time exists.
 
     Raises:
-        ValueError: If a time or resource is not finite, the allocation starts before
-            arrival, its end precedes its start, or any allocated resource is negative.
+        TypeError: If the allocation or its resources are not objects.
+        ValueError: If a required allocation field is missing, a time or resource is not
+            finite, the allocation starts before arrival, its end precedes its start, or any
+            allocated resource is negative.
     """
     if allocation is None:
         return {}
+    if not isinstance(allocation, dict):
+        raise TypeError("allocation must be an object")
+    for field in ("start", "end"):
+        if field not in allocation:
+            raise ValueError(f"allocation.{field} is required")
 
     arrival = _finite_number(sample["simulate"]["arrival_time_s"], "task arrival time")
     start = _finite_number(allocation["start"], "allocation.start")
@@ -92,11 +99,17 @@ def compute_actual_metrics(
     if end < start:
         raise ValueError("allocation.end must be greater than or equal to allocation.start")
 
+    if "resources" not in allocation:
+        raise ValueError("allocation.resources is required")
+    resources = allocation["resources"]
+    if not isinstance(resources, dict):
+        raise TypeError("allocation.resources must be an object")
+
     allocated = {}
     for resource_name, metric_name in _RESOURCE_METRICS.items():
-        value = _finite_number(
-            allocation["resources"][resource_name], f"allocation.resources.{resource_name}"
-        )
+        if resource_name not in resources:
+            raise ValueError(f"allocation.resources.{resource_name} is required")
+        value = _finite_number(resources[resource_name], f"allocation.resources.{resource_name}")
         if value < 0:
             raise ValueError(f"allocation.resources.{resource_name} must not be negative")
         allocated[metric_name] = value

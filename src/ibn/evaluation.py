@@ -6,7 +6,7 @@ from .dataset import load_dataset
 from .expectations import score_expectation
 from .measurement import compute_actual_metrics, score_feasibility
 
-SCORER_VERSION = "0.1.0"
+SCORER_VERSION = "0.1.1"
 
 _RESOURCE_KEYS = {
     "allocated_cpu_cores": "cpu_cores",
@@ -239,7 +239,18 @@ def evaluate_case(
     }
 
     if decision_type != "scheduled":
-        report["overall_score"] = 1.0 if behavior_passed else 0.0
+        if case.get("allocation") is not None:
+            diagnostics.append(
+                _diagnostic(
+                    "non_scheduled_with_allocation",
+                    "Non-scheduled decisions must not include an allocation.",
+                )
+            )
+            report["behavior_score"] = 0.0
+            report["hard_gate_pass"] = False
+            report["overall_score"] = 0.0
+        else:
+            report["overall_score"] = 1.0 if behavior_passed else 0.0
         return report
 
     allocation = case.get("allocation")
@@ -248,6 +259,18 @@ def evaluate_case(
             _diagnostic("scheduled_without_allocation", "Scheduled decision has no allocation.")
         )
         report["behavior_score"] = 0.0
+        report["hard_gate_pass"] = False
+        report["overall_score"] = 0.0
+        return report
+
+    if isinstance(allocation, dict) and allocation.get("task_id") != sample["sample_id"]:
+        diagnostics.append(
+            _diagnostic(
+                "invalid_allocation",
+                f"allocation.task_id must match sample_id {sample['sample_id']!r}.",
+            )
+        )
+        report["feasibility_score"] = 0.0
         report["hard_gate_pass"] = False
         report["overall_score"] = 0.0
         return report
@@ -266,7 +289,7 @@ def evaluate_case(
 
     try:
         actual_metrics = compute_actual_metrics(sample, allocation, model, case.get("observed"))
-    except ValueError as exc:
+    except (TypeError, ValueError) as exc:
         diagnostics.append(_diagnostic("invalid_allocation", str(exc)))
         report["feasibility_score"] = 0.0
         report["hard_gate_pass"] = False

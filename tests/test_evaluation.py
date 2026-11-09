@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
-from ibn.dataset import load_dataset, validate_dataset
 
+from ibn.dataset import load_dataset, validate_dataset
 from ibn.evaluation import evaluate_dataset_case
 
 DATA_DIR = Path(__file__).parents[1] / "data"
@@ -192,3 +193,47 @@ def test_scoring_is_deterministic(bundle):
 def test_unknown_sample_is_rejected(bundle):
     with pytest.raises(KeyError):
         evaluate_dataset_case(bundle, {"sample_id": "unknown", "decision_type": "reject"})
+
+
+def test_missing_allocation_resources_return_diagnostic(bundle):
+    case = deepcopy(CASES["P02_low_resource_pass"])
+    del case["allocation"]["resources"]
+
+    report = evaluate_dataset_case(bundle, case)
+
+    assert report["overall_score"] == 0.0
+    assert report["feasibility_score"] == 0.0
+    assert report["hard_gate_pass"] is False
+    assert any(
+        item["code"] == "invalid_allocation" and "resources" in item["message"]
+        for item in report["diagnostics"]
+    )
+
+
+def test_allocation_task_id_must_match_sample(bundle):
+    case = deepcopy(CASES["P02_low_resource_pass"])
+    case["allocation"]["task_id"] = "P01"
+
+    report = evaluate_dataset_case(bundle, case)
+
+    assert report["overall_score"] == 0.0
+    assert report["feasibility_score"] == 0.0
+    assert report["hard_gate_pass"] is False
+    assert any(
+        item["code"] == "invalid_allocation" and "task_id" in item["message"]
+        for item in report["diagnostics"]
+    )
+
+
+@pytest.mark.parametrize("case_id", ["P10_clarify_correct", "P11_reject_correct"])
+def test_non_scheduled_decision_with_allocation_is_invalid(bundle, case_id):
+    case = deepcopy(CASES[case_id])
+    case["allocation"] = deepcopy(CASES["P02_low_resource_pass"]["allocation"])
+    case["allocation"]["task_id"] = case["sample_id"]
+
+    report = evaluate_dataset_case(bundle, case)
+
+    assert report["behavior_score"] == 0.0
+    assert report["overall_score"] == 0.0
+    assert report["hard_gate_pass"] is False
+    assert any(item["code"] == "non_scheduled_with_allocation" for item in report["diagnostics"])

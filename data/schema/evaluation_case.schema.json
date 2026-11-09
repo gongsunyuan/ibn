@@ -49,6 +49,20 @@
       }
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision_type": {"enum": ["clarify", "reject", "invalid"]}
+        }
+      },
+      "then": {
+        "properties": {
+          "allocation": {"type": "null"}
+        }
+      }
+    }
+  ],
   "$defs": {
     "allocation": {
       "type": "object",

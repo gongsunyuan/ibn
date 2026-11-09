@@ -214,3 +214,12 @@ def test_malformed_content_is_reported_without_raising():
 
     assert "samples[1] must be an object" in errors
     assert "samples[0].validate.expectations must be a list" in errors
+
+
+@pytest.mark.parametrize(("sample_id", "alternative_index"), [("P01", None), ("P13", 0)])
+def test_zero_expectation_weight_is_allowed(sample_id, alternative_index):
+    bundle = load_dataset(DATA_DIR)
+    expectation = _expectation(_sample(bundle, sample_id), alternative_index=alternative_index)
+    expectation["weight"] = 0
+
+    assert validate_dataset(bundle) == []

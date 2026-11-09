@@ -59,6 +59,7 @@ G1、G2、G3 组内保持相同任务事实和隐藏工作负载，只改变表�
 - `kind`：`hard` 或 `soft`。
 - `role`：`behavior`、`performance`、`schedule`、`feasibility`、`budget` 等语义角色。
 - `source`：目前使用 `explicit` 或 `implicit`，区分明确提出和隐含解释。
+- `weight`：非负数；零权重合法，不参与软期望加权平均。
 - `evidence`：该期望在意图原文中的证据。
 
 默认资源效率不写进 `expectations`，其来源为 `system_policy`，不是用户意图。工作负载可行性由测量模型推导，也不伪装成用户明确约束。

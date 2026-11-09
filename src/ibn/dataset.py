@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 _SUPPORTED_SCHEMA_VERSION = "1.1"
 _ATOMIC_TYPES = (
@@ -436,7 +436,7 @@ def _validate_expectation(
     if not isinstance(source, str) or source not in _EXPECTATION_SOURCES:
         errors.append(f"{path}.source has invalid value {source!r}")
     weight = expectation.get("weight")
-    if not weight or not _is_number(weight) or weight < 0:
+    if not _is_number(weight) or weight < 0:
         errors.append(f"{path}.weight must be a non-negative number")
 
     if isinstance(source, str) and source in _EXPECTATION_SOURCES:
@@ -490,5 +490,5 @@ def _required_object(
     return value
 
 
-def _is_number(value: Any) -> bool:
+def _is_number(value: Any) -> TypeGuard[int | float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
