@@ -9,7 +9,15 @@ from .pool import Allocation, PoolSnapshot, TimelinePool
 from .quality import NaiveQualityModel, QualityModel, QualityReport
 from .resources import ResourceVector
 from .runner import DatasetRunResult, SampleRunResult, run_dataset_sample, run_dataset_samples
-from .scheduler import ClarifyDecision, DecisionMaker, LLMDecisionMaker, RejectDecision
+from .scheduler import (
+    ClarifyDecision,
+    DecisionMaker,
+    InvalidDecision,
+    LLMClient,
+    LLMDecisionMaker,
+    RejectDecision,
+    parse_llm_decision,
+)
 from .simulation import Simulation, SimulationResult, TaskOutcome
 from .task import Scenario, Task
 
@@ -19,6 +27,8 @@ __all__ = [
     "DatasetRunResult",
     "DecisionMaker",
     "EventQueue",
+    "InvalidDecision",
+    "LLMClient",
     "LLMDecisionMaker",
     "NaiveQualityModel",
     "PoolSnapshot",
@@ -41,6 +51,7 @@ __all__ = [
     "load_dataset",
     "load_json",
     "load_jsonl",
+    "parse_llm_decision",
     "run_dataset_sample",
     "run_dataset_samples",
     "score_expectation",

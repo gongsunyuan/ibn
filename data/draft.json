@@ -14,6 +14,7 @@
     "system_policies": "system_policies.json",
     "sample_schema": "schema/sample.schema.json",
     "evaluation_case_schema": "schema/evaluation_case.schema.json",
+    "llm_decision_schema": "schema/llm_decision.schema.json",
     "readme": "README.md"
   },
   "matrix": {

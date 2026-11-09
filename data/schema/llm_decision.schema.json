@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/ibn/llm-decision.schema.json",
+  "title": "IBN structured LLM decision",
+  "oneOf": [
+    {"$ref": "#/$defs/scheduled"},
+    {"$ref": "#/$defs/clarify"},
+    {"$ref": "#/$defs/reject"}
+  ],
+  "$defs": {
+    "scheduled": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision_type", "start", "end", "resources"],
+      "properties": {
+        "decision_type": {"const": "scheduled"},
+        "start": {"type": "number", "minimum": 0},
+        "end": {"type": "number", "minimum": 0},
+        "resources": {"$ref": "#/$defs/resources"}
+      }
+    },
+    "clarify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision_type", "reason"],
+      "properties": {
+        "decision_type": {"const": "clarify"},
+        "reason": {"type": "string", "minLength": 1}
+      }
+    },
+    "reject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision_type", "reason"],
+      "properties": {
+        "decision_type": {"const": "reject"},
+        "reason": {"type": "string", "minLength": 1}
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["memory_gb", "cpu_cores", "bandwidth_gbps", "disk_gb"],
+      "properties": {
+        "memory_gb": {"type": "number", "minimum": 0},
+        "cpu_cores": {"type": "integer", "minimum": 0},
+        "bandwidth_gbps": {"type": "number", "minimum": 0},
+        "disk_gb": {"type": "number", "minimum": 0}
+      }
+    }
+  }
+}

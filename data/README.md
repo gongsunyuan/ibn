@@ -13,6 +13,7 @@
 | `metrics.json` | 指标注册表、工作负载可行性规则和 `batch_resource_v1` 测量模型 |
 | `qoe_profiles.json` | 意图分、可行性分、效率分和总分的配置 |
 | `system_policies.json` | 全局默认资源效率策略；离线评分已实现，调度接入未完成 |
+| `schema/llm_decision.schema.json` | LLM 的结构化调度、追问和拒绝输出约定 |
 
 ## 三层评价
 

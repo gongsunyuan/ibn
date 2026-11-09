@@ -62,13 +62,19 @@ Each call uses a fresh pool and exposes only the sample ID, arrival time, and in
 
 These are Python APIs, not a CLI. The offline scorer remains independently usable and is not an end-to-end simulation by itself.
 
+### LLM decision boundary
+
+`LLMDecisionMaker` accepts an injected `LLMClient` with a text `complete(prompt)` method. Its prompt contains only public task fields and pool state, never hidden workloads or expectations. The client returns JSON matching `data/schema/llm_decision.schema.json`: `scheduled` with start/end/resources, `clarify` with a reason, or `reject` with a reason. The runtime parser is handwritten stdlib Python and does not execute the JSON Schema.
+
+`parse_llm_decision` checks exact fields, finite numbers, non-negative resources, integer CPU cores, task arrival/start ordering, and non-empty reasons. The system supplies the trusted task ID. Malformed client output becomes `InvalidDecision`, which the runner evaluates as `invalid`; client transport errors are not hidden. Tests use fake clients and never make network calls. No production provider or retry policy is included.
+
 ### Module boundaries
 
 Dependency direction within `src/ibn/`:
 
 - `events`, `resources`, `dataset`, `expectations`, and `measurement` have no internal package dependencies.
 - `task` and `pool` depend on `resources`.
-- `quality` and `scheduler` depend on `pool` + `task`.
+- `quality` depends on `pool` + `task`; `scheduler` depends on `pool` + `resources` + `task`.
 - `simulation` wires `events`, `pool`, `quality`, `scheduler`, and `task`.
 - `evaluation` depends on `dataset`, `expectations`, and `measurement`.
 - `runner` depends on `evaluation`, `pool`, `resources`, `scheduler`, `simulation`, and `task`.
@@ -111,7 +117,7 @@ Keep the simulation and evaluation cores independent; use explicit adapters such
 ## Testing and coding conventions
 
 - Tests must remain deterministic and must not make network or LLM calls. Stub scheduling decisions (see `FixedDecisionMaker` in `tests/test_simulation.py`) and use plain-dictionary traces for offline evaluation.
-- Use `tests/test_runner.py` as the reference for connected-path tests: stub decisions, verify the converted case, and compare against direct `evaluate_dataset_case` results.
+- Use `tests/test_runner.py` as the reference for connected-path tests: stub decisions, verify the converted case, and compare against direct `evaluate_dataset_case` results. Use `tests/test_llm.py` fake clients for structured LLM output tests.
 - Use in-memory copies or `tmp_path` when testing malformed/mutated datasets; never modify repository data as a test side effect.
 - Use Google-style docstrings (`Args` / `Returns` / `Raises`) and `from __future__ import annotations` in every new module.
 - Use frozen dataclasses for immutable value objects such as `Task`, `Allocation`, `PoolSnapshot`, and `ResourceVector`; result/report containers need not be frozen.
@@ -120,7 +126,7 @@ Keep the simulation and evaluation cores independent; use explicit adapters such
 
 ## Current limitations
 
-- `DecisionMaker` is the intended LLM integration point, but `LLMDecisionMaker` is still a placeholder returning `None`.
+- `LLMDecisionMaker` implements structured JSON conversion through an injected `LLMClient`; no production provider, retry policy, or real-model call is included.
 - `QualityModel` is a protocol; `NaiveQualityModel` only echoes allocation basics and is not the offline dataset scorer.
 - `resource_efficient_v1` is implemented for offline scoring only. Scheduler integration and automatic minimum-feasible-baseline solving are unfinished; evaluation fixtures supply baselines explicitly.
 - `run_dataset_sample` handles one sample in a fresh one-task pool. `run_dataset_samples` repeats this independently for every dataset sample; there is no shared-pool batch simulation or CLI benchmark runner.
